@@ -34,10 +34,15 @@ export class GyroscopeGondola {
         this._lastPointerX = 0;
         this._lastPointerY = 0;
         this.malfunctionTimer = 0;
+        this.controlDisruptionTimer = 0;
     }
 
     triggerMalfunction(duration = 2.5) {
         this.malfunctionTimer = Math.max(this.malfunctionTimer, duration);
+    }
+
+    triggerControlDisruption(duration = 2.0) {
+        this.controlDisruptionTimer = Math.max(this.controlDisruptionTimer, duration);
     }
 
     /**
@@ -83,10 +88,15 @@ export class GyroscopeGondola {
             this._wasPointerDown = false;
         }
 
+        if (this.controlDisruptionTimer > 0) {
+            this.controlDisruptionTimer = Math.max(0, this.controlDisruptionTimer - dt);
+        }
+
         // Player-controlled outer gimbal rotation (Q / E or horizontal mouse drag)
         let outerInput = 0;
         if (input.isKeyDown("KeyQ")) outerInput -= 1;
         if (input.isKeyDown("KeyE")) outerInput += 1;
+        if (this.controlDisruptionTimer > 0) outerInput *= -1;
         this.outerActive = outerInput !== 0 || Math.abs(dragOuter) > 0.002;
         this.outerVel += (outerInput * 3.2 - this.outerVel) * Math.min(1, dt * 8);
         this.outerAngle += this.outerVel * dt + dragOuter;
@@ -97,6 +107,7 @@ export class GyroscopeGondola {
         let innerInput = 0;
         if (input.isKeyDown("KeyZ")) innerInput -= 1;
         if (input.isKeyDown("KeyC")) innerInput += 1;
+        if (this.controlDisruptionTimer > 0) innerInput *= -1;
         this.innerActive = innerInput !== 0 || Math.abs(dragInner) > 0.002;
         this.innerVel += (innerInput * 4.0 - this.innerVel) * Math.min(1, dt * 8);
 

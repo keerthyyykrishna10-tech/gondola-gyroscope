@@ -61,6 +61,22 @@ export class PlayState extends BaseState {
                 this.gondola.triggerMalfunction(2.5);
                 this._malfunctionCooldown = 8.0 + Math.random() * 3.0;
             }
+
+            // Unpredictable wind bursts, unstable cable connections & control disruptions
+            this._hazardCooldown -= dt;
+            if (this._hazardCooldown <= 0) {
+                const roll = Math.random();
+                if (roll < 0.4) {
+                    const dir = Math.random() < 0.5 ? -1 : 1;
+                    this.gondola.tiltVel += dir * 0.85;
+                } else if (roll < 0.75) {
+                    const p = this.platforms[Math.floor(Math.random() * this.platforms.length)];
+                    if (p) p.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.1);
+                } else {
+                    this.gondola.triggerControlDisruption(2.0);
+                }
+                this._hazardCooldown = 3.5 + Math.random() * 3.0;
+            }
         } else {
                 this.platforms = [
                     new PlatformObject(230, 145),
@@ -76,6 +92,7 @@ export class PlayState extends BaseState {
             this.gravityIndex = 0;
             this.crosswindForce = 0;
             this._malfunctionCooldown = 7.0;
+            this._hazardCooldown = 4.5;
         }
     }
 
@@ -120,6 +137,22 @@ export class PlayState extends BaseState {
             if (this._malfunctionCooldown <= 0) {
                 this.gondola.triggerMalfunction(2.5);
                 this._malfunctionCooldown = 8.0 + Math.random() * 3.0;
+            }
+
+            // Unpredictable wind bursts, unstable cable connections & control disruptions
+            this._hazardCooldown -= dt;
+            if (this._hazardCooldown <= 0) {
+                const roll = Math.random();
+                if (roll < 0.4) {
+                    const dir = Math.random() < 0.5 ? -1 : 1;
+                    this.gondola.tiltVel += dir * 0.85;
+                } else if (roll < 0.75) {
+                    const p = this.platforms[Math.floor(Math.random() * this.platforms.length)];
+                    if (p) p.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.1);
+                } else {
+                    this.gondola.triggerControlDisruption(2.0);
+                }
+                this._hazardCooldown = 3.5 + Math.random() * 3.0;
             }
         } else {
             this.crosswindForce = 0;
@@ -174,6 +207,22 @@ export class PlayState extends BaseState {
             if (this._malfunctionCooldown <= 0) {
                 this.gondola.triggerMalfunction(2.5);
                 this._malfunctionCooldown = 8.0 + Math.random() * 3.0;
+            }
+
+            // Unpredictable wind bursts, unstable cable connections & control disruptions
+            this._hazardCooldown -= dt;
+            if (this._hazardCooldown <= 0) {
+                const roll = Math.random();
+                if (roll < 0.4) {
+                    const dir = Math.random() < 0.5 ? -1 : 1;
+                    this.gondola.tiltVel += dir * 0.85;
+                } else if (roll < 0.75) {
+                    const p = this.platforms[Math.floor(Math.random() * this.platforms.length)];
+                    if (p) p.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.1);
+                } else {
+                    this.gondola.triggerControlDisruption(2.0);
+                }
+                this._hazardCooldown = 3.5 + Math.random() * 3.0;
             }
         } else {
             this.dangerTimer = Math.max(0, this.dangerTimer - dt * 0.5);

@@ -106,6 +106,12 @@ export class HUD {
             ctx.fillText(`⚠ GYRO MALFUNCTION (${gondola.malfunctionTimer.toFixed(1)}s)`, 26, 136);
         }
 
+        if (gondola.controlDisruptionTimer > 0) {
+            ctx.fillStyle = "#f59e0b";
+            ctx.font = "bold 12px system-ui, sans-serif";
+            ctx.fillText(`⚡ CONTROLS INVERTED (${gondola.controlDisruptionTimer.toFixed(1)}s)`, 26, 154);
+        }
+
         // Top-right Level Progress
         const progress = Math.max(0, Math.min(1, (gondola.worldX - minWorldX) / (maxWorldX - minWorldX)));
         const progW = 200;
