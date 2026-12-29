@@ -85,7 +85,7 @@ export class PlayState extends BaseState {
         ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
         ctx.font = "12px system-ui, sans-serif";
         ctx.fillText(
-            "A/D: Move  |  W/S: Rotor  |  Q/E: Outer Gimbal  |  Z/C: Inner Gimbal  |  P/Esc: Pause",
+            "A/D: Move | W/S: Rotor | Q/E & Z/C or Mouse Drag: Gimbals | P/Esc: Pause",
             22,
             40
         );

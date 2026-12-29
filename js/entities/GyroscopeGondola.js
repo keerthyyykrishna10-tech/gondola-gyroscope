@@ -23,6 +23,16 @@ export class GyroscopeGondola {
         this.stabilizingTorque = 0;
         this.stability = 100;
         this._disturbanceTime = 0;
+
+        // Gimbal rotation limits (±135°) and pointer drag tracking
+        this.maxGimbalAngle = Math.PI * 0.75;
+        this.outerActive = false;
+        this.innerActive = false;
+        this.outerAtLimit = false;
+        this.innerAtLimit = false;
+        this._wasPointerDown = false;
+        this._lastPointerX = 0;
+        this._lastPointerY = 0;
     }
 
     /**
@@ -53,23 +63,44 @@ export class GyroscopeGondola {
             this.rotorSpeed = Math.max(1.5, this.rotorSpeed - dt * 9);
         }
 
-        // Player-controlled outer gimbal rotation (Q / E)
+        // Mouse / pointer drag deltas for gimbal rotation
+        let dragOuter = 0;
+        let dragInner = 0;
+        if (input.pointer.isDown) {
+            if (this._wasPointerDown) {
+                dragOuter = (input.pointer.x - this._lastPointerX) * 0.015;
+                dragInner = (input.pointer.y - this._lastPointerY) * 0.015;
+            }
+            this._lastPointerX = input.pointer.x;
+            this._lastPointerY = input.pointer.y;
+            this._wasPointerDown = true;
+        } else {
+            this._wasPointerDown = false;
+        }
+
+        // Player-controlled outer gimbal rotation (Q / E or horizontal mouse drag)
         let outerInput = 0;
         if (input.isKeyDown("KeyQ")) outerInput -= 1;
         if (input.isKeyDown("KeyE")) outerInput += 1;
+        this.outerActive = outerInput !== 0 || Math.abs(dragOuter) > 0.002;
         this.outerVel += (outerInput * 3.2 - this.outerVel) * Math.min(1, dt * 8);
-        this.outerAngle += (this.outerVel + 0.35) * dt;
+        this.outerAngle += this.outerVel * dt + dragOuter;
+        this.outerAtLimit = Math.abs(this.outerAngle) >= this.maxGimbalAngle;
+        this.outerAngle = Math.max(-this.maxGimbalAngle, Math.min(this.maxGimbalAngle, this.outerAngle));
 
-        // Player-controlled inner gimbal rotation (Z / C)
+        // Player-controlled inner gimbal rotation (Z / C or vertical mouse drag)
         let innerInput = 0;
         if (input.isKeyDown("KeyZ")) innerInput -= 1;
         if (input.isKeyDown("KeyC")) innerInput += 1;
+        this.innerActive = innerInput !== 0 || Math.abs(dragInner) > 0.002;
         this.innerVel += (innerInput * 4.0 - this.innerVel) * Math.min(1, dt * 8);
 
         // Gyroscopic precession couples rotor spin with outer gimbal motion
         const precessionRate = (this.rotorSpeed * 0.12) * Math.sin(this.outerAngle);
         this.precessionPhase += precessionRate * dt;
-        this.innerAngle += (this.innerVel + precessionRate) * dt;
+        this.innerAngle += (this.innerVel + precessionRate) * dt + dragInner;
+        this.innerAtLimit = Math.abs(this.innerAngle) >= this.maxGimbalAngle;
+        this.innerAngle = Math.max(-this.maxGimbalAngle, Math.min(this.maxGimbalAngle, this.innerAngle));
 
         // External wind/cable disturbance torque trying to tilt the platform
         const windTorque =
@@ -178,8 +209,12 @@ export class GyroscopeGondola {
         ctx.save();
         ctx.rotate(this.outerAngle);
 
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = this.outerAtLimit
+            ? "#f59e0b"
+            : this.outerActive
+                ? "#7dd3fc"
+                : "#38bdf8";
+        ctx.lineWidth = this.outerActive ? 6.5 : 5;
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.stroke();
@@ -201,8 +236,12 @@ export class GyroscopeGondola {
         ctx.save();
         ctx.rotate(this.innerAngle);
 
-        ctx.strokeStyle = "#f472b6";
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = this.innerAtLimit
+            ? "#f59e0b"
+            : this.innerActive
+                ? "#f9a8d4"
+                : "#f472b6";
+        ctx.lineWidth = this.innerActive ? 5.5 : 4;
         ctx.beginPath();
         ctx.ellipse(0, 0, r, r * 0.72, 0, 0, Math.PI * 2);
         ctx.stroke();
