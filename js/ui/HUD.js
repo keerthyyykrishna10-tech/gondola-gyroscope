@@ -26,7 +26,9 @@ export class HUD {
             maxWorldX,
             levelId,
             gravityIndex = 0,
-            crosswindForce = 0
+            crosswindForce = 0,
+            syncHoldTime = 0,
+            syncTargetTime = 5
         } = data;
 
         // Find worst platform tilt for warning feedback
@@ -157,6 +159,21 @@ export class HUD {
             const windStrength = Math.abs(crosswindForce).toFixed(2);
             ctx.fillStyle = "#7dd3fc";
             ctx.fillText(`Crosswind: ${windDir} ${windStrength}x`, progX, 114);
+
+            if (levelId === 5) {
+                const syncFrac = Math.max(0, Math.min(1, syncHoldTime / syncTargetTime));
+                ctx.fillStyle = "#34d399";
+                ctx.font = "bold 11px system-ui, sans-serif";
+                ctx.fillText(`SYNC HOLD: ${syncHoldTime.toFixed(1)} / ${syncTargetTime.toFixed(0)}s`, progX, 134);
+                ctx.fillStyle = "#1e293b";
+                ctx.beginPath();
+                ctx.roundRect(progX, 150, progW, 7, 3);
+                ctx.fill();
+                ctx.fillStyle = "#34d399";
+                ctx.beginPath();
+                ctx.roundRect(progX, 150, progW * syncFrac, 7, 3);
+                ctx.fill();
+            }
         }
 
         // Bottom control hint

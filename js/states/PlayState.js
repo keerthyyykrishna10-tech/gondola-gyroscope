@@ -20,6 +20,8 @@ export class PlayState extends BaseState {
             this.survivalTime = 0;
             this.targetSurvivalTime = 25;
             this.dangerTimer = 0;
+            this.syncHoldTime = 0;
+            this.syncTargetTime = 5.0;
             this.background = new ParallaxBackground();
             this.tramway = new TramwayEnvironment();
             this.gondola = new GyroscopeGondola(180);
@@ -267,7 +269,17 @@ export class PlayState extends BaseState {
         const reachedEnd = this.gondola.worldX >= this.collisionSystem.maxWorldX - 20;
         const survived = this.survivalTime >= this.targetSurvivalTime && this.gondola.stability >= 40;
 
-        if (this.level.id === 1 ? (reachedEnd || survived) : (allStabilized && (reachedEnd || survived))) {
+        if (this.level.id === 5) {
+            const allStableNow = this.platforms.every((p) => p.stability >= 70);
+            if (allStableNow) {
+                this.syncHoldTime += dt;
+            } else {
+                this.syncHoldTime = Math.max(0, this.syncHoldTime - dt * 0.6);
+            }
+            if (this.syncHoldTime >= this.syncTargetTime) {
+                this.levelStatus = "won";
+            }
+        } else if (this.level.id === 1 ? (reachedEnd || survived) : (allStabilized && (reachedEnd || survived))) {
             this.levelStatus = "won";
         }
 
@@ -347,7 +359,9 @@ export class PlayState extends BaseState {
             maxWorldX: this.collisionSystem.maxWorldX,
             levelId: this.level.id,
             gravityIndex: this.gravityIndex,
-            crosswindForce: this.crosswindForce
+            crosswindForce: this.crosswindForce,
+            syncHoldTime: this.syncHoldTime,
+            syncTargetTime: this.syncTargetTime
         });
 
         if (this.level.id === 1 && this.levelStatus === "playing") {
