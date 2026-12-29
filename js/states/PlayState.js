@@ -62,16 +62,16 @@ export class PlayState extends BaseState {
         this.survivalTime += dt;
         const { width, height } = this.game;
 
-        // Level 2: Dynamic crosswind causing cable sway & platform disturbance
+        // Level 2: Dynamic crosswind causing cable sway & stronger platform disturbance
         let swayOffset = 0;
         if (this.level.id === 2) {
             this.crosswindForce =
-                Math.sin(this.time * 1.4) * 0.8 +
-                Math.sin(this.time * 3.7 + 1.1) * 0.45;
-            swayOffset = this.crosswindForce * 14;
-            this.gondola.tiltVel += this.crosswindForce * 0.35 * dt;
+                Math.sin(this.time * 1.8) * 1.15 +
+                Math.sin(this.time * 4.3 + 1.1) * 0.65;
+            swayOffset = this.crosswindForce * 16;
+            this.gondola.tiltVel += this.crosswindForce * 0.45 * dt;
             for (const p of this.platforms) {
-                p.angularVelocity += this.crosswindForce * 0.45 * dt;
+                p.angularVelocity += this.crosswindForce * 0.6 * dt;
             }
         } else {
             this.crosswindForce = 0;
@@ -99,11 +99,12 @@ export class PlayState extends BaseState {
             this.dangerTimer = Math.max(0, this.dangerTimer - dt * 0.5);
         }
 
-        // Check win condition: reach end of span or survive target time with stability
-        if (
-            this.gondola.worldX >= this.collisionSystem.maxWorldX - 20 ||
-            (this.survivalTime >= this.targetSurvivalTime && this.gondola.stability >= 40)
-        ) {
+        // Check win condition: in Level 2+, all platforms must be stabilized
+        const allStabilized = this.platforms.every((p) => p.stabilized);
+        const reachedEnd = this.gondola.worldX >= this.collisionSystem.maxWorldX - 20;
+        const survived = this.survivalTime >= this.targetSurvivalTime && this.gondola.stability >= 40;
+
+        if (this.level.id === 1 ? (reachedEnd || survived) : (allStabilized && (reachedEnd || survived))) {
             this.levelStatus = "won";
         }
 

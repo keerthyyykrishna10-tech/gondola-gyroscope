@@ -17,6 +17,8 @@ export class PlatformObject {
         this.maxTilt = 0.55;
         this._joltTimer = 1.5 + Math.random() * 3.0;
         this._joltFlash = 0;
+        this.stabilized = false;
+        this._stableHoldTime = 0;
     }
 
     /**
@@ -60,6 +62,15 @@ export class PlatformObject {
             const proximity = 1 - dist / 220;
             const gyroGain = (gondola.rotorSpeed * 0.35 + Math.abs(gondola.stabilizingTorque) * 0.8) * proximity;
             netTorque += -this.tiltAngle * gyroGain - this.angularVelocity * (gyroGain * 0.4);
+
+            if (Math.abs(this.tiltAngle) < 0.14) {
+                this._stableHoldTime += dt;
+                if (this._stableHoldTime >= 1.2) {
+                    this.stabilized = true;
+                }
+            } else {
+                this._stableHoldTime = Math.max(0, this._stableHoldTime - dt * 0.5);
+            }
         }
 
         this.angularVelocity += netTorque * dt;
@@ -117,6 +128,12 @@ export class PlatformObject {
         ctx.arc(-34, localPy + this.height + 4, 3.5, 0, Math.PI * 2);
         ctx.arc(34, localPy + this.height + 4, 3.5, 0, Math.PI * 2);
         ctx.fill();
+
+        // Stabilization objective badge
+        ctx.font = "bold 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = this.stabilized ? "#34d399" : "#fbbf24";
+        ctx.fillText(this.stabilized ? "✓ STABILIZED" : "● STABILIZE", 0, localPy - 20);
 
         ctx.restore();
     }
