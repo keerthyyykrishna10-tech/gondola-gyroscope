@@ -41,6 +41,7 @@ export class PlayState extends BaseState {
             this.collisionSystem = new CollisionSystem(60, this.level.maxWorldX);
             this.hud = new HUD();
             this.actionCount = 0;
+            this.gravityIndex = 0;
         }
     }
 
@@ -66,7 +67,7 @@ export class PlayState extends BaseState {
         this.gondola.update(dt, this.game.input, cableY);
 
         for (const platform of this.platforms) {
-            platform.update(dt, this.gondola);
+            platform.update(dt, this.gondola, this.gravityIndex);
         }
 
         this.collisionSystem.update(this.gondola, this.platforms);
@@ -119,6 +120,18 @@ export class PlayState extends BaseState {
             this.game.input.pointerJustPressed
         ) {
             this.actionCount += 1;
+
+            // Level 2: 90-degree clockwise gravity shift every 5 actions
+            if (this.level.id === 2) {
+                const nextGravity = Math.floor(this.actionCount / 5) % 4;
+                if (nextGravity !== this.gravityIndex) {
+                    this.gravityIndex = nextGravity;
+                    this.gondola.tiltVel += 0.65;
+                    for (const p of this.platforms) {
+                        p.applyJolt(0.75);
+                    }
+                }
+            }
         }
 
         if (
@@ -151,7 +164,9 @@ export class PlayState extends BaseState {
             platforms: this.platforms,
             actionCount: this.actionCount,
             minWorldX: this.collisionSystem.minWorldX,
-            maxWorldX: this.collisionSystem.maxWorldX
+            maxWorldX: this.collisionSystem.maxWorldX,
+            levelId: this.level.id,
+            gravityIndex: this.gravityIndex
         });
 
         if (this.level.id === 1 && this.levelStatus === "playing") {

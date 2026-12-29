@@ -32,8 +32,9 @@ export class PlatformObject {
      * Update platform tilt physics, external jolts, and gyroscope stabilization.
      * @param {number} dt
      * @param {import('./GyroscopeGondola.js').GyroscopeGondola} gondola
+     * @param {number} [gravityIndex=0] 0: Down, 1: Left, 2: Up, 3: Right
      */
-    update(dt, gondola) {
+    update(dt, gondola, gravityIndex = 0) {
         if (this._joltFlash > 0) {
             this._joltFlash = Math.max(0, this._joltFlash - dt);
         }
@@ -46,8 +47,12 @@ export class PlatformObject {
             this._joltTimer = 2.5 + Math.random() * 3.5;
         }
 
-        // Restoring torque from suspension struts + angular damping
-        let netTorque = -this.tiltAngle * this.restoringStiffness - this.angularVelocity * this.damping;
+        // Restoring torque from suspension struts + angular damping + gravity direction bias
+        const gravityBias = Math.sin((gravityIndex * Math.PI) / 2) * 0.45;
+        let netTorque =
+            gravityBias -
+            this.tiltAngle * this.restoringStiffness -
+            this.angularVelocity * this.damping;
 
         // Gyroscope stabilization when gondola is near this platform
         const dist = Math.abs(gondola.worldX - this.worldX);

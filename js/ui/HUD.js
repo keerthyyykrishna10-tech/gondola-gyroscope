@@ -23,7 +23,9 @@ export class HUD {
             platforms,
             actionCount,
             minWorldX,
-            maxWorldX
+            maxWorldX,
+            levelId,
+            gravityIndex = 0
         } = data;
 
         // Find worst platform tilt for warning feedback
@@ -119,6 +121,26 @@ export class HUD {
         ctx.beginPath();
         ctx.roundRect(progX, 40, progW * progress, 8, 4);
         ctx.fill();
+
+        // Gravity Direction Indicator (Level 2+)
+        if (levelId === 2) {
+            const dirs = ["DOWN ↓", "LEFT ←", "UP ↑", "RIGHT →"];
+            const untilShift = 5 - (actionCount % 5);
+            ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+            ctx.strokeStyle = "#f472b6";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(progX - 10, 66, progW + 20, 42, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#f9a8d4";
+            ctx.font = "bold 12px system-ui, sans-serif";
+            ctx.fillText(`GRAVITY: ${dirs[gravityIndex % 4]}`, progX, 74);
+            ctx.fillStyle = "#cbd5e1";
+            ctx.font = "11px system-ui, sans-serif";
+            ctx.fillText(`Next 90° CW shift in ${untilShift} action(s)`, progX, 91);
+        }
 
         // Bottom control hint
         ctx.fillStyle = "rgba(226, 232, 240, 0.75)";
