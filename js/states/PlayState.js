@@ -6,6 +6,7 @@ import { PlatformObject } from "../entities/PlatformObject.js";
 import { CollisionSystem } from "../core/CollisionSystem.js";
 import { HUD } from "../ui/HUD.js";
 import { AudioManager } from "../audio/AudioManager.js";
+import { ParticleSystem } from "../effects/ParticleSystem.js";
 
 /**
  * Active gameplay state with the mountain tramway environment,
@@ -106,6 +107,8 @@ export class PlayState extends BaseState {
                 this.game.audio = new AudioManager(this.game);
             }
             this.game.audio.startAmbient();
+            this.particles = new ParticleSystem();
+            this.fadeAlpha = 1;
             this.actionCount = 0;
             this.gravityIndex = 0;
             this.crosswindForce = 0;
@@ -129,6 +132,9 @@ export class PlayState extends BaseState {
 
         this.time += dt;
         this.survivalTime += dt;
+        if (this.fadeAlpha > 0) {
+            this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 2.5);
+        }
         const { width, height } = this.game;
 
         // Level 2: Dynamic crosswind causing cable sway & stronger platform disturbance
@@ -218,7 +224,9 @@ export class PlayState extends BaseState {
 
         if (this.gondola.outerActive || this.gondola.innerActive) {
             this.game.audio?.playGyro(this.gondola.rotorSpeed / 6);
+            this.particles.emitSpark(gondolaScreenX, cableY + 74, "#7dd3fc");
         }
+        this.particles.update(dt);
 
         // Check lose condition: prolonged critical tilt or stability collapse
         const hasCriticalTilt = this.platforms.some((p) => Math.abs(p.tiltAngle) >= p.maxTilt * 0.92);
@@ -377,6 +385,7 @@ export class PlayState extends BaseState {
 
         const gondolaScreenX = this.gondola.worldX - this.cameraX;
         this.gondola.render(ctx, gondolaScreenX);
+        this.particles.render(ctx);
 
         this.hud.render(ctx, width, height, {
             gondola: this.gondola,
@@ -434,6 +443,11 @@ export class PlayState extends BaseState {
                 height / 2 + 36
             );
             ctx.restore();
+        }
+
+        if (this.fadeAlpha > 0) {
+            ctx.fillStyle = `rgba(9, 13, 31, ${this.fadeAlpha.toFixed(2)})`;
+            ctx.fillRect(0, 0, width, height);
         }
     }
 
