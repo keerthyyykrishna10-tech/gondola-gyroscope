@@ -18,12 +18,15 @@ export class PlayState extends BaseState {
             this.background = new ParallaxBackground();
             this.tramway = new TramwayEnvironment();
             this.gondola = new GyroscopeGondola(230);
+            const maxWorldX = params.level ? params.level.maxWorldX : 1360;
             this.platforms = [
                 new PlatformObject(230, 145),
                 new PlatformObject(690, 145),
                 new PlatformObject(1150, 145)
             ];
-            this.collisionSystem = new CollisionSystem(60, 1360);
+            if (maxWorldX > 1500) this.platforms.push(new PlatformObject(1610, 145));
+            if (maxWorldX > 2000) this.platforms.push(new PlatformObject(2070, 145));
+            this.collisionSystem = new CollisionSystem(60, maxWorldX);
             this.hud = new HUD();
             this.actionCount = 0;
         }
