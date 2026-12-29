@@ -4,6 +4,7 @@ import { TramwayEnvironment } from "../environment/TramwayEnvironment.js";
 import { GyroscopeGondola } from "../entities/GyroscopeGondola.js";
 import { PlatformObject } from "../entities/PlatformObject.js";
 import { CollisionSystem } from "../core/CollisionSystem.js";
+import { ParticleSystem } from "../core/ParticleSystem.js";
 import { HUD } from "../ui/HUD.js";
 
 /**
@@ -12,6 +13,9 @@ import { HUD } from "../ui/HUD.js";
  */
 export class PlayState extends BaseState {
     enter(params = {}) {
+        if (this.game.audio) {
+            this.game.audio.startAmbientMusic();
+        }
         if (!params.resume) {
             this.time = 0;
             this.cameraX = 0;
@@ -46,8 +50,8 @@ export class PlayState extends BaseState {
                     p._joltTimer = 1.2 + Math.random() * 1.5;
                     return p;
                 });
-            } else if (this.level.id === 4) {
-            // Level 4: Storm Corridor — powerful crosswinds, rapid cable sway & malfunctions
+            } else if (this.level.id === 4 || this.level.id === 5) {
+            // Level 4 & 5: Storm Corridor / Summit Synchronization crosswinds & hazards
             this.crosswindForce =
                 Math.sin(this.time * 2.4) * 1.5 +
                 Math.cos(this.time * 5.2) * 0.9;
@@ -72,7 +76,16 @@ export class PlayState extends BaseState {
                 } else if (roll < 0.75) {
                     const p = this.platforms[Math.floor(Math.random() * this.platforms.length)];
                     if (p) p.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.1);
-                } else {
+                } else if (this.level.id === 5) {
+                // Level 5: Summit Synchronization — 5 interconnected gyro platforms
+                this.platforms = [380, 800, 1220, 1640, 2060].map((wx, idx) => {
+                    const p = new PlatformObject(wx, 145);
+                    p.hasIndependentGyro = true;
+                    p.nodeIndex = idx;
+                    p._joltTimer = 1.3 + idx * 0.6;
+                    return p;
+                });
+            } else {
                     this.gondola.triggerControlDisruption(2.0);
                 }
                 this._hazardCooldown = 3.5 + Math.random() * 3.0;
@@ -87,12 +100,16 @@ export class PlayState extends BaseState {
                 if (this.level.maxWorldX > 2000) this.platforms.push(new PlatformObject(2070, 145));
             }
             this.collisionSystem = new CollisionSystem(60, this.level.maxWorldX);
+            this.particles = new ParticleSystem();
             this.hud = new HUD();
+            this.fadeAlpha = 1;
             this.actionCount = 0;
             this.gravityIndex = 0;
             this.crosswindForce = 0;
             this._malfunctionCooldown = 7.0;
             this._hazardCooldown = 4.5;
+            this.syncHoldTime = 0;
+            this.syncTargetTime = 5.0;
         }
     }
 
@@ -110,6 +127,10 @@ export class PlayState extends BaseState {
 
         this.time += dt;
         this.survivalTime += dt;
+        if (this.fadeAlpha > 0) {
+            this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 2.5);
+        }
+        this.particles.update(dt);
         const { width, height } = this.game;
 
         // Level 2: Dynamic crosswind causing cable sway & stronger platform disturbance
@@ -123,8 +144,8 @@ export class PlayState extends BaseState {
             for (const p of this.platforms) {
                 p.angularVelocity += this.crosswindForce * 0.6 * dt;
             }
-        } else if (this.level.id === 4) {
-            // Level 4: Storm Corridor — powerful crosswinds, rapid cable sway & malfunctions
+        } else if (this.level.id === 4 || this.level.id === 5) {
+            // Level 4 & 5: Storm Corridor / Summit Synchronization crosswinds & hazards
             this.crosswindForce =
                 Math.sin(this.time * 2.4) * 1.5 +
                 Math.cos(this.time * 5.2) * 0.9;
@@ -149,7 +170,16 @@ export class PlayState extends BaseState {
                 } else if (roll < 0.75) {
                     const p = this.platforms[Math.floor(Math.random() * this.platforms.length)];
                     if (p) p.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.1);
-                } else {
+                } else if (this.level.id === 5) {
+                // Level 5: Summit Synchronization — 5 interconnected gyro platforms
+                this.platforms = [380, 800, 1220, 1640, 2060].map((wx, idx) => {
+                    const p = new PlatformObject(wx, 145);
+                    p.hasIndependentGyro = true;
+                    p.nodeIndex = idx;
+                    p._joltTimer = 1.3 + idx * 0.6;
+                    return p;
+                });
+            } else {
                     this.gondola.triggerControlDisruption(2.0);
                 }
                 this._hazardCooldown = 3.5 + Math.random() * 3.0;
@@ -180,6 +210,9 @@ export class PlayState extends BaseState {
                     node.angularVelocity *= 0.3;
                     node.tiltAngle *= 0.6;
                     this.actionCount += 1;
+            if (this.game.audio) {
+                this.game.audio.playGyroTick();
+            }
                 }
             });
         }
@@ -189,12 +222,13 @@ export class PlayState extends BaseState {
         // Check lose condition: prolonged critical tilt or stability collapse
         const hasCriticalTilt = this.platforms.some((p) => Math.abs(p.tiltAngle) >= p.maxTilt * 0.92);
         if (hasCriticalTilt || this.gondola.stability <= 15) {
+            if (this.game.audio) this.game.audio.playWarning();
             this.dangerTimer += dt;
             if (this.dangerTimer >= 1.5) {
                 this.levelStatus = "lost";
             }
-        } else if (this.level.id === 4) {
-            // Level 4: Storm Corridor — powerful crosswinds, rapid cable sway & malfunctions
+        } else if (this.level.id === 4 || this.level.id === 5) {
+            // Level 4 & 5: Storm Corridor / Summit Synchronization crosswinds & hazards
             this.crosswindForce =
                 Math.sin(this.time * 2.4) * 1.5 +
                 Math.cos(this.time * 5.2) * 0.9;
@@ -219,7 +253,16 @@ export class PlayState extends BaseState {
                 } else if (roll < 0.75) {
                     const p = this.platforms[Math.floor(Math.random() * this.platforms.length)];
                     if (p) p.applyJolt((Math.random() < 0.5 ? -1 : 1) * 1.1);
-                } else {
+                } else if (this.level.id === 5) {
+                // Level 5: Summit Synchronization — 5 interconnected gyro platforms
+                this.platforms = [380, 800, 1220, 1640, 2060].map((wx, idx) => {
+                    const p = new PlatformObject(wx, 145);
+                    p.hasIndependentGyro = true;
+                    p.nodeIndex = idx;
+                    p._joltTimer = 1.3 + idx * 0.6;
+                    return p;
+                });
+            } else {
                     this.gondola.triggerControlDisruption(2.0);
                 }
                 this._hazardCooldown = 3.5 + Math.random() * 3.0;
@@ -228,13 +271,28 @@ export class PlayState extends BaseState {
             this.dangerTimer = Math.max(0, this.dangerTimer - dt * 0.5);
         }
 
-        // Check win condition: in Level 2+, all platforms must be stabilized
+        // Check win condition:
+        // Level 5 requires all platforms simultaneously stable (>= 70%) for syncTargetTime
         const allStabilized = this.platforms.every((p) => p.stabilized);
+        const allCurrentlyStable = this.platforms.every((p) => p.stability >= 70);
         const reachedEnd = this.gondola.worldX >= this.collisionSystem.maxWorldX - 20;
         const survived = this.survivalTime >= this.targetSurvivalTime && this.gondola.stability >= 40;
 
-        if (this.level.id === 1 ? (reachedEnd || survived) : (allStabilized && (reachedEnd || survived))) {
+        if (this.level.id === 5) {
+            if (allCurrentlyStable) {
+                this.syncHoldTime = Math.min(this.syncTargetTime, this.syncHoldTime + dt);
+            } else {
+                this.syncHoldTime = Math.max(0, this.syncHoldTime - dt * 1.5);
+            }
+            if (this.syncHoldTime >= this.syncTargetTime) {
+                this.levelStatus = "won";
+                this.game.progression.completeLevel(this.level.id);
+                if (this.game.audio) this.game.audio.playSuccess();
+            }
+        } else if (this.level.id === 1 ? (reachedEnd || survived) : (allStabilized && (reachedEnd || survived))) {
             this.levelStatus = "won";
+            this.game.progression.completeLevel(this.level.id);
+            if (this.game.audio) this.game.audio.playSuccess();
         }
 
         // Press Space to trigger an external jolt on nearby platforms
@@ -266,9 +324,12 @@ export class PlayState extends BaseState {
             this.game.input.pointerJustPressed
         ) {
             this.actionCount += 1;
+            if (this.game.audio) {
+                this.game.audio.playGyroTick();
+            }
 
-            // Level 2: 90-degree clockwise gravity shift every 5 actions
-            if (this.level.id === 2) {
+            // Level 2 & 5: 90-degree clockwise gravity shift every 5 actions
+            if (this.level.id === 2 || this.level.id === 5) {
                 const nextGravity = Math.floor(this.actionCount / 5) % 4;
                 if (nextGravity !== this.gravityIndex) {
                     this.gravityIndex = nextGravity;
@@ -304,6 +365,7 @@ export class PlayState extends BaseState {
 
         const gondolaScreenX = this.gondola.worldX - this.cameraX;
         this.gondola.render(ctx, gondolaScreenX);
+        this.particles.render(ctx, this.cameraX);
 
         this.hud.render(ctx, width, height, {
             gondola: this.gondola,
@@ -313,7 +375,9 @@ export class PlayState extends BaseState {
             maxWorldX: this.collisionSystem.maxWorldX,
             levelId: this.level.id,
             gravityIndex: this.gravityIndex,
-            crosswindForce: this.crosswindForce
+            crosswindForce: this.crosswindForce,
+            syncHoldTime: this.syncHoldTime,
+            syncTargetTime: this.syncTargetTime
         });
 
         if (this.level.id === 1 && this.levelStatus === "playing") {

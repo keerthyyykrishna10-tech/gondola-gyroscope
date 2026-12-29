@@ -6,7 +6,8 @@ const LEVELS = [
     { id: 1, name: "Level 1: Alpine Balance", maxWorldX: 1100 },
     { id: 2, name: "Level 2: Gravity Shift", maxWorldX: 1840 },
     { id: 3, name: "Level 3: Suspended Junction", maxWorldX: 1650 },
-    { id: 4, name: "Level 4: Storm Corridor", maxWorldX: 2100 }
+    { id: 4, name: "Level 4: Storm Corridor", maxWorldX: 2100 },
+    { id: 5, name: "Level 5: Summit Synchronization", maxWorldX: 2500 }
 ];
 
 /**
@@ -57,7 +58,7 @@ export class MenuState extends BaseState {
         if (input.wasKeyPressed("Enter") || input.wasKeyPressed("Space")) {
             if (this.showInstructions) {
                 this.showInstructions = false;
-            } else {
+            } else if (this.game.progression.isUnlocked(LEVELS[this.selectedLevelIdx].id)) {
                 this.transitioningOut = true;
             }
         }
@@ -107,20 +108,25 @@ export class MenuState extends BaseState {
         const gap = 14;
         const startY = cy - 45;
 
+        const currentLevel = LEVELS[this.selectedLevelIdx];
+        const isUnlocked = this.game.progression.isUnlocked(currentLevel.id);
+        const isCompleted = this.game.progression.isCompleted(currentLevel.id);
+        const levelPrefix = isCompleted ? "✓ " : isUnlocked ? "" : "🔒 ";
+
         this._buttons = [
             {
-                label: "PLAY",
+                label: isUnlocked ? "PLAY" : "LOCKED",
                 x: cx - btnW / 2,
                 y: startY,
                 w: btnW,
                 h: btnH,
-                primary: true,
+                primary: isUnlocked,
                 onClick: () => {
-                    this.transitioningOut = true;
+                    if (isUnlocked) this.transitioningOut = true;
                 }
             },
             {
-                label: LEVELS[this.selectedLevelIdx].name,
+                label: `${levelPrefix}${currentLevel.name}`,
                 x: cx - btnW / 2,
                 y: startY + (btnH + gap),
                 w: btnW,
