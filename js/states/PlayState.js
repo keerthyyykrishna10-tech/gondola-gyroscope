@@ -16,7 +16,10 @@ export class PlayState extends BaseState {
             this.time = 0;
             this.cameraX = 0;
             this.level = params.level || { id: 1, name: "Level 1: Alpine Balance", maxWorldX: 1100 };
-            this.levelComplete = false;
+            this.levelStatus = "playing"; // "playing" | "won" | "lost"
+            this.survivalTime = 0;
+            this.targetSurvivalTime = 25;
+            this.dangerTimer = 0;
             this.background = new ParallaxBackground();
             this.tramway = new TramwayEnvironment();
             this.gondola = new GyroscopeGondola(180);
@@ -42,7 +45,19 @@ export class PlayState extends BaseState {
     }
 
     update(dt) {
+        if (this.levelStatus !== "playing") {
+            if (this.levelStatus === "lost" && this.game.input.wasKeyPressed("KeyR")) {
+                this.game.stateManager.changeState("play", { level: this.level });
+                return;
+            }
+            if (this.game.input.wasKeyPressed("Enter") || this.game.input.pointerJustPressed) {
+                this.game.stateManager.changeState("menu");
+            }
+            return;
+        }
+
         this.time += dt;
+        this.survivalTime += dt;
         const { width, height } = this.game;
 
         const gondolaScreenX = this.gondola.worldX - this.cameraX;
@@ -56,11 +71,23 @@ export class PlayState extends BaseState {
 
         this.collisionSystem.update(this.gondola, this.platforms);
 
-        if (this.gondola.worldX >= this.collisionSystem.maxWorldX - 20) {
-            this.levelComplete = true;
-            if (this.game.input.wasKeyPressed("Enter") || this.game.input.pointerJustPressed) {
-                this.game.stateManager.changeState("menu");
+        // Check lose condition: prolonged critical tilt or stability collapse
+        const hasCriticalTilt = this.platforms.some((p) => Math.abs(p.tiltAngle) >= p.maxTilt * 0.92);
+        if (hasCriticalTilt || this.gondola.stability <= 15) {
+            this.dangerTimer += dt;
+            if (this.dangerTimer >= 1.5) {
+                this.levelStatus = "lost";
             }
+        } else {
+            this.dangerTimer = Math.max(0, this.dangerTimer - dt * 0.5);
+        }
+
+        // Check win condition: reach end of span or survive target time with stability
+        if (
+            this.gondola.worldX >= this.collisionSystem.maxWorldX - 20 ||
+            (this.survivalTime >= this.targetSurvivalTime && this.gondola.stability >= 40)
+        ) {
+            this.levelStatus = "won";
         }
 
         // Press Space to trigger an external jolt on nearby platforms
@@ -127,28 +154,48 @@ export class PlayState extends BaseState {
             maxWorldX: this.collisionSystem.maxWorldX
         });
 
-        if (this.level.id === 1 && !this.levelComplete) {
+        if (this.level.id === 1 && this.levelStatus === "playing") {
             this._drawTutorial(ctx, width);
         }
 
-        if (this.levelComplete) {
+        if (this.levelStatus !== "playing") {
+            const won = this.levelStatus === "won";
             ctx.save();
-            ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-            ctx.strokeStyle = "#34d399";
-            ctx.lineWidth = 2;
+            ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+            ctx.strokeStyle = won ? "#34d399" : "#ef4444";
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.roundRect(width / 2 - 210, height / 2 - 55, 420, 110, 12);
+            ctx.roundRect(width / 2 - 220, height / 2 - 70, 440, 140, 12);
             ctx.fill();
             ctx.stroke();
 
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = "#34d399";
+            ctx.fillStyle = won ? "#34d399" : "#ef4444";
             ctx.font = "bold 24px system-ui, sans-serif";
-            ctx.fillText(`${this.level.name} Complete!`, width / 2, height / 2 - 14);
-            ctx.fillStyle = "#e2e8f0";
+            ctx.fillText(
+                won ? `${this.level.name} Complete!` : "Stabilization Failed!",
+                width / 2,
+                height / 2 - 30
+            );
+
+            ctx.fillStyle = "#cbd5e1";
             ctx.font = "14px system-ui, sans-serif";
-            ctx.fillText("Press Enter or Click to return to Menu", width / 2, height / 2 + 22);
+            ctx.fillText(
+                `Survival Time: ${this.survivalTime.toFixed(1)}s  |  Stability: ${this.gondola.stability}%`,
+                width / 2,
+                height / 2 + 2
+            );
+
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "13px system-ui, sans-serif";
+            ctx.fillText(
+                won
+                    ? "Press Enter or Click to return to Menu"
+                    : "Press R to Retry  |  Enter or Click for Menu",
+                width / 2,
+                height / 2 + 36
+            );
             ctx.restore();
         }
     }
