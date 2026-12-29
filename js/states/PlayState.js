@@ -300,23 +300,6 @@ export class PlayState extends BaseState {
         } else if (this.level.id === 1 ? (reachedEnd || survived) : (allStabilized && (reachedEnd || survived))) {
             this._markLevelWon();
         }
-    }
-
-    _markLevelWon() {
-        this.levelStatus = "won";
-        this.game.audio?.playStabilized();
-        const prog = this.game.progression || { unlockedLevel: 1, completed: [] };
-        if (!prog.completed.includes(this.level.id)) {
-            prog.completed.push(this.level.id);
-        }
-        prog.unlockedLevel = Math.max(prog.unlockedLevel, Math.min(5, this.level.id + 1));
-        this.game.progression = prog;
-        try {
-            localStorage.setItem("gondola_gyro_progress", JSON.stringify(prog));
-        } catch {
-            // Ignore storage errors
-        }
-    }
 
         // Press Space to trigger an external jolt on nearby platforms
         if (this.game.input.wasKeyPressed("Space")) {
@@ -366,6 +349,22 @@ export class PlayState extends BaseState {
             this.game.input.wasKeyPressed("KeyP")
         ) {
             this.game.stateManager.changeState("pause");
+        }
+    }
+
+    _markLevelWon() {
+        this.levelStatus = "won";
+        this.game.audio?.playStabilized();
+        const prog = this.game.progression || { unlockedLevel: 1, completed: [] };
+        if (!prog.completed.includes(this.level.id)) {
+            prog.completed.push(this.level.id);
+        }
+        prog.unlockedLevel = Math.max(prog.unlockedLevel, Math.min(5, this.level.id + 1));
+        this.game.progression = prog;
+        try {
+            localStorage.setItem("gondola_gyro_progress", JSON.stringify(prog));
+        } catch {
+            // Ignore storage errors
         }
     }
 
