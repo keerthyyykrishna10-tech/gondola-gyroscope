@@ -19,6 +19,8 @@ export class PlatformObject {
         this._joltFlash = 0;
         this.stabilized = false;
         this._stableHoldTime = 0;
+        this.locked = false;
+        this.hasIndependentGyro = false;
     }
 
     /**
@@ -63,7 +65,7 @@ export class PlatformObject {
             const gyroGain = (gondola.rotorSpeed * 0.35 + Math.abs(gondola.stabilizingTorque) * 0.8) * proximity;
             netTorque += -this.tiltAngle * gyroGain - this.angularVelocity * (gyroGain * 0.4);
 
-            if (Math.abs(this.tiltAngle) < 0.14) {
+            if (!this.locked && Math.abs(this.tiltAngle) < 0.14) {
                 this._stableHoldTime += dt;
                 if (this._stableHoldTime >= 1.2) {
                     this.stabilized = true;
@@ -129,11 +131,28 @@ export class PlatformObject {
         ctx.arc(34, localPy + this.height + 4, 3.5, 0, Math.PI * 2);
         ctx.fill();
 
+        // Independent gyroscope ring on Level 3 junction platforms
+        if (this.hasIndependentGyro) {
+            ctx.save();
+            ctx.translate(0, localPy + this.height / 2);
+            ctx.rotate(time * (this.locked ? 0.5 : 3.2));
+            ctx.strokeStyle = this.locked ? "#64748b" : "#f472b6";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
         // Stabilization objective badge
         ctx.font = "bold 11px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillStyle = this.stabilized ? "#34d399" : "#fbbf24";
-        ctx.fillText(this.stabilized ? "✓ STABILIZED" : "● STABILIZE", 0, localPy - 20);
+        ctx.fillStyle = this.stabilized ? "#34d399" : this.locked ? "#94a3b8" : "#fbbf24";
+        ctx.fillText(
+            this.stabilized ? "✓ STABILIZED" : this.locked ? "🔒 LOCKED" : "● STABILIZE",
+            0,
+            localPy - 20
+        );
 
         ctx.restore();
     }

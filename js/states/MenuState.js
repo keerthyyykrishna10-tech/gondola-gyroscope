@@ -5,7 +5,7 @@ import { TramwayEnvironment } from "../environment/TramwayEnvironment.js";
 const LEVELS = [
     { id: 1, name: "Level 1: Alpine Balance", maxWorldX: 1100 },
     { id: 2, name: "Level 2: Gravity Shift", maxWorldX: 1840 },
-    { id: 3, name: "Level 3: Starlight Peak", maxWorldX: 2300 }
+    { id: 3, name: "Level 3: Suspended Junction", maxWorldX: 1650 }
 ];
 
 /**

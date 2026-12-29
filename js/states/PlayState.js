@@ -29,6 +29,14 @@ export class PlayState extends BaseState {
                 const p1 = new PlatformObject(620, 145);
                 p1._joltTimer = 2.0;
                 this.platforms = [p1];
+            } else if (this.level.id === 3) {
+                // Level 3: Suspended Junction — 3 connected platforms with independent gyros
+                this.platforms = [380, 820, 1260].map((wx, idx) => {
+                    const p = new PlatformObject(wx, 145);
+                    p.hasIndependentGyro = true;
+                    p.locked = idx > 0;
+                    return p;
+                });
             } else {
                 this.platforms = [
                     new PlatformObject(230, 145),
@@ -82,8 +90,13 @@ export class PlayState extends BaseState {
 
         this.gondola.update(dt, this.game.input, cableY);
 
-        for (const platform of this.platforms) {
+        for (let i = 0; i < this.platforms.length; i++) {
+            const platform = this.platforms[i];
             platform.update(dt, this.gondola, this.gravityIndex);
+            // Level 3: Unlock next junction platform in sequence
+            if (this.level.id === 3 && platform.stabilized && i + 1 < this.platforms.length) {
+                this.platforms[i + 1].locked = false;
+            }
         }
 
         this.collisionSystem.update(this.gondola, this.platforms);
