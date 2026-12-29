@@ -3,6 +3,7 @@ import { ParallaxBackground } from "../environment/ParallaxBackground.js";
 import { TramwayEnvironment } from "../environment/TramwayEnvironment.js";
 import { GyroscopeGondola } from "../entities/GyroscopeGondola.js";
 import { PlatformObject } from "../entities/PlatformObject.js";
+import { CollisionSystem } from "../core/CollisionSystem.js";
 
 /**
  * Active gameplay state with the mountain tramway environment,
@@ -21,6 +22,7 @@ export class PlayState extends BaseState {
                 new PlatformObject(690, 145),
                 new PlatformObject(1150, 145)
             ];
+            this.collisionSystem = new CollisionSystem(60, 1360);
         }
     }
 
@@ -32,6 +34,21 @@ export class PlayState extends BaseState {
         const cableY = this.tramway.getCableY(gondolaScreenX, height, this.cameraX);
 
         this.gondola.update(dt, this.game.input, cableY);
+
+        for (const platform of this.platforms) {
+            platform.update(dt, this.gondola);
+        }
+
+        this.collisionSystem.update(this.gondola, this.platforms);
+
+        // Press Space to trigger an external jolt on nearby platforms
+        if (this.game.input.wasKeyPressed("Space")) {
+            const dir = Math.random() < 0.5 ? -1 : 1;
+            this.gondola.tiltVel += dir * 0.9;
+            for (const platform of this.platforms) {
+                platform.applyJolt(dir * 1.1);
+            }
+        }
 
         // Smoothly center camera on the gondola
         const targetCameraX = this.gondola.worldX - width * 0.35;
