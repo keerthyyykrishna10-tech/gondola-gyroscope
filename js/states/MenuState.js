@@ -3,7 +3,7 @@ import { ParallaxBackground } from "../environment/ParallaxBackground.js";
 import { TramwayEnvironment } from "../environment/TramwayEnvironment.js";
 
 const LEVELS = [
-    { id: 1, name: "Level 1: Alpine Ridge", maxWorldX: 1360 },
+    { id: 1, name: "Level 1: Alpine Balance", maxWorldX: 1100 },
     { id: 2, name: "Level 2: Nebula Gorge", maxWorldX: 1840 },
     { id: 3, name: "Level 3: Starlight Peak", maxWorldX: 2300 }
 ];

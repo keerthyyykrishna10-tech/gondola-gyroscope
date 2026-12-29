@@ -15,18 +15,27 @@ export class PlayState extends BaseState {
         if (!params.resume) {
             this.time = 0;
             this.cameraX = 0;
+            this.level = params.level || { id: 1, name: "Level 1: Alpine Balance", maxWorldX: 1100 };
+            this.levelComplete = false;
             this.background = new ParallaxBackground();
             this.tramway = new TramwayEnvironment();
-            this.gondola = new GyroscopeGondola(230);
-            const maxWorldX = params.level ? params.level.maxWorldX : 1360;
-            this.platforms = [
-                new PlatformObject(230, 145),
-                new PlatformObject(690, 145),
-                new PlatformObject(1150, 145)
-            ];
-            if (maxWorldX > 1500) this.platforms.push(new PlatformObject(1610, 145));
-            if (maxWorldX > 2000) this.platforms.push(new PlatformObject(2070, 145));
-            this.collisionSystem = new CollisionSystem(60, maxWorldX);
+            this.gondola = new GyroscopeGondola(180);
+
+            if (this.level.id === 1) {
+                // Level 1: Alpine Balance — one tilting platform with gentle jolts
+                const p1 = new PlatformObject(620, 145);
+                p1._joltTimer = 2.0;
+                this.platforms = [p1];
+            } else {
+                this.platforms = [
+                    new PlatformObject(230, 145),
+                    new PlatformObject(690, 145),
+                    new PlatformObject(1150, 145)
+                ];
+                if (this.level.maxWorldX > 1500) this.platforms.push(new PlatformObject(1610, 145));
+                if (this.level.maxWorldX > 2000) this.platforms.push(new PlatformObject(2070, 145));
+            }
+            this.collisionSystem = new CollisionSystem(60, this.level.maxWorldX);
             this.hud = new HUD();
             this.actionCount = 0;
         }
@@ -46,6 +55,13 @@ export class PlayState extends BaseState {
         }
 
         this.collisionSystem.update(this.gondola, this.platforms);
+
+        if (this.gondola.worldX >= this.collisionSystem.maxWorldX - 20) {
+            this.levelComplete = true;
+            if (this.game.input.wasKeyPressed("Enter") || this.game.input.pointerJustPressed) {
+                this.game.stateManager.changeState("menu");
+            }
+        }
 
         // Press Space to trigger an external jolt on nearby platforms
         if (this.game.input.wasKeyPressed("Space")) {
@@ -110,5 +126,55 @@ export class PlayState extends BaseState {
             minWorldX: this.collisionSystem.minWorldX,
             maxWorldX: this.collisionSystem.maxWorldX
         });
+
+        if (this.level.id === 1 && !this.levelComplete) {
+            this._drawTutorial(ctx, width);
+        }
+
+        if (this.levelComplete) {
+            ctx.save();
+            ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(width / 2 - 210, height / 2 - 55, 420, 110, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#34d399";
+            ctx.font = "bold 24px system-ui, sans-serif";
+            ctx.fillText(`${this.level.name} Complete!`, width / 2, height / 2 - 14);
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "14px system-ui, sans-serif";
+            ctx.fillText("Press Enter or Click to return to Menu", width / 2, height / 2 + 22);
+            ctx.restore();
+        }
+    }
+
+    _drawTutorial(ctx, width) {
+        let msg = "Tutorial: Use A / D or Left / Right to glide toward the suspended platform.";
+        if (this.gondola.worldX > 420 && this.gondola.worldX < 820) {
+            msg = "Tutorial: Rotate gimbals (Q/E & Z/C or Mouse Drag) to stabilize the tilting platform!";
+        } else if (this.gondola.worldX >= 820) {
+            msg = "Tutorial: Great! Keep the gondola balanced to the end of the cable.";
+        }
+
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(width / 2 - 290, 72, 580, 34, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(msg, width / 2, 89);
+        ctx.restore();
     }
 }
