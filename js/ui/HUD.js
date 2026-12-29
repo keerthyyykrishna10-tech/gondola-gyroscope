@@ -26,9 +26,7 @@ export class HUD {
             maxWorldX,
             levelId,
             gravityIndex = 0,
-            crosswindForce = 0,
-            syncHoldTime = 0,
-            syncTargetTime = 5.0
+            crosswindForce = 0
         } = data;
 
         // Find worst platform tilt for warning feedback
@@ -107,7 +105,6 @@ export class HUD {
             ctx.font = "bold 12px system-ui, sans-serif";
             ctx.fillText(`⚠ GYRO MALFUNCTION (${gondola.malfunctionTimer.toFixed(1)}s)`, 26, 136);
         }
-
         if (gondola.controlDisruptionTimer > 0) {
             ctx.fillStyle = "#f59e0b";
             ctx.font = "bold 12px system-ui, sans-serif";
@@ -160,46 +157,6 @@ export class HUD {
             const windStrength = Math.abs(crosswindForce).toFixed(2);
             ctx.fillStyle = "#7dd3fc";
             ctx.fillText(`Crosswind: ${windDir} ${windStrength}x`, progX, 114);
-        }
-
-        // Level 5: Independent Node Stability Meters & Synchronized Hold Timer
-        if (levelId === 5) {
-            const syncY = 136;
-            ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
-            ctx.strokeStyle = "#34d399";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.roundRect(progX - 10, syncY, progW + 20, 62, 10);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = "#e2e8f0";
-            ctx.font = "bold 11px system-ui, sans-serif";
-            ctx.fillText(`SYNC HOLD: ${syncHoldTime.toFixed(1)}s / ${syncTargetTime.toFixed(1)}s`, progX, syncY + 8);
-
-            // Sync progress bar
-            ctx.fillStyle = "#1e293b";
-            ctx.beginPath();
-            ctx.roundRect(progX, syncY + 24, progW, 7, 3);
-            ctx.fill();
-
-            ctx.fillStyle = "#34d399";
-            ctx.beginPath();
-            ctx.roundRect(progX, syncY + 24, progW * Math.min(1, syncHoldTime / syncTargetTime), 7, 3);
-            ctx.fill();
-
-            // 5 independent node mini-meters
-            const slotW = (progW - 16) / 5;
-            platforms.forEach((p, idx) => {
-                const sx = progX + idx * (slotW + 4);
-                ctx.fillStyle = p.stability >= 70 ? "#34d399" : p.stability >= 45 ? "#f59e0b" : "#ef4444";
-                ctx.fillRect(sx, syncY + 38, slotW, 12);
-                ctx.fillStyle = "#0f172a";
-                ctx.font = "bold 9px system-ui, sans-serif";
-                ctx.textAlign = "center";
-                ctx.fillText(`${p.stability}%`, sx + slotW / 2, syncY + 40);
-            });
-            ctx.textAlign = "left";
         }
 
         // Bottom control hint
