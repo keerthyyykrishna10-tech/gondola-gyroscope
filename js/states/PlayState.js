@@ -277,11 +277,27 @@ export class PlayState extends BaseState {
                 this.syncHoldTime = Math.max(0, this.syncHoldTime - dt * 0.6);
             }
             if (this.syncHoldTime >= this.syncTargetTime) {
-                this.levelStatus = "won";
+                this._markLevelWon();
             }
         } else if (this.level.id === 1 ? (reachedEnd || survived) : (allStabilized && (reachedEnd || survived))) {
-            this.levelStatus = "won";
+            this._markLevelWon();
         }
+    }
+
+    _markLevelWon() {
+        this.levelStatus = "won";
+        const prog = this.game.progression || { unlockedLevel: 1, completed: [] };
+        if (!prog.completed.includes(this.level.id)) {
+            prog.completed.push(this.level.id);
+        }
+        prog.unlockedLevel = Math.max(prog.unlockedLevel, Math.min(5, this.level.id + 1));
+        this.game.progression = prog;
+        try {
+            localStorage.setItem("gondola_gyro_progress", JSON.stringify(prog));
+        } catch {
+            // Ignore storage errors
+        }
+    }
 
         // Press Space to trigger an external jolt on nearby platforms
         if (this.game.input.wasKeyPressed("Space")) {

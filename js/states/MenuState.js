@@ -26,6 +26,14 @@ export class MenuState extends BaseState {
         if (this.game.soundEnabled === undefined) {
             this.game.soundEnabled = true;
         }
+        if (!this.game.progression) {
+            try {
+                const saved = JSON.parse(localStorage.getItem("gondola_gyro_progress") || "null");
+                this.game.progression = saved || { unlockedLevel: 1, completed: [] };
+            } catch {
+                this.game.progression = { unlockedLevel: 1, completed: [] };
+            }
+        }
 
         // Smooth fade-in / fade-out transition
         this.fadeAlpha = 1;
@@ -108,20 +116,31 @@ export class MenuState extends BaseState {
         const gap = 14;
         const startY = cy - 45;
 
+        const selectedLvl = LEVELS[this.selectedLevelIdx];
+        const isUnlocked = selectedLvl.id <= this.game.progression.unlockedLevel;
+        const isCompleted = this.game.progression.completed.includes(selectedLvl.id);
+        const levelLabel = isCompleted
+            ? `✓ ${selectedLvl.name}`
+            : isUnlocked
+                ? selectedLvl.name
+                : `🔒 ${selectedLvl.name}`;
+
         this._buttons = [
             {
-                label: "PLAY",
+                label: isUnlocked ? "PLAY" : "LOCKED",
                 x: cx - btnW / 2,
                 y: startY,
                 w: btnW,
                 h: btnH,
-                primary: true,
+                primary: isUnlocked,
                 onClick: () => {
-                    this.transitioningOut = true;
+                    if (isUnlocked) {
+                        this.transitioningOut = true;
+                    }
                 }
             },
             {
-                label: LEVELS[this.selectedLevelIdx].name,
+                label: levelLabel,
                 x: cx - btnW / 2,
                 y: startY + (btnH + gap),
                 w: btnW,
