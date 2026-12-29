@@ -4,6 +4,7 @@ import { TramwayEnvironment } from "../environment/TramwayEnvironment.js";
 import { GyroscopeGondola } from "../entities/GyroscopeGondola.js";
 import { PlatformObject } from "../entities/PlatformObject.js";
 import { CollisionSystem } from "../core/CollisionSystem.js";
+import { HUD } from "../ui/HUD.js";
 
 /**
  * Active gameplay state with the mountain tramway environment,
@@ -23,6 +24,8 @@ export class PlayState extends BaseState {
                 new PlatformObject(1150, 145)
             ];
             this.collisionSystem = new CollisionSystem(60, 1360);
+            this.hud = new HUD();
+            this.actionCount = 0;
         }
     }
 
@@ -56,6 +59,21 @@ export class PlayState extends BaseState {
 
         this.background.update(dt);
         this.tramway.update(dt);
+        this.hud.update(dt);
+
+        // Count discrete player actions (gimbal/rotor/jolt inputs)
+        if (
+            this.game.input.wasKeyPressed("KeyQ") ||
+            this.game.input.wasKeyPressed("KeyE") ||
+            this.game.input.wasKeyPressed("KeyZ") ||
+            this.game.input.wasKeyPressed("KeyC") ||
+            this.game.input.wasKeyPressed("KeyW") ||
+            this.game.input.wasKeyPressed("KeyS") ||
+            this.game.input.wasKeyPressed("Space") ||
+            this.game.input.pointerJustPressed
+        ) {
+            this.actionCount += 1;
+        }
 
         if (
             this.game.input.wasKeyPressed("Escape") ||
@@ -82,29 +100,12 @@ export class PlayState extends BaseState {
         const gondolaScreenX = this.gondola.worldX - this.cameraX;
         this.gondola.render(ctx, gondolaScreenX);
 
-        // HUD & Gyroscope telemetry
-        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-        ctx.beginPath();
-        ctx.roundRect(12, 12, 470, 52, 8);
-        ctx.fill();
-
-        ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
-        ctx.font = "13px system-ui, sans-serif";
-        ctx.textAlign = "left";
-        ctx.textBaseline = "top";
-        const tiltDeg = ((this.gondola.tiltAngle * 180) / Math.PI).toFixed(1);
-        const rpm = Math.round(this.gondola.rotorSpeed * 60);
-        ctx.fillText(
-            `Stability: ${this.gondola.stability}%   |   Rotor: ${rpm} RPM   |   Tilt: ${tiltDeg}°`,
-            22,
-            20
-        );
-        ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
-        ctx.font = "12px system-ui, sans-serif";
-        ctx.fillText(
-            "A/D: Move | W/S: Rotor | Q/E & Z/C or Mouse Drag: Gimbals | P/Esc: Pause",
-            22,
-            40
-        );
+        this.hud.render(ctx, width, height, {
+            gondola: this.gondola,
+            platforms: this.platforms,
+            actionCount: this.actionCount,
+            minWorldX: this.collisionSystem.minWorldX,
+            maxWorldX: this.collisionSystem.maxWorldX
+        });
     }
 }
