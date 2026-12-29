@@ -65,15 +65,29 @@ export class PlayState extends BaseState {
         const gondolaScreenX = this.gondola.worldX - this.cameraX;
         this.gondola.render(ctx, gondolaScreenX);
 
-        // HUD hint
-        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
-        ctx.font = "14px system-ui, sans-serif";
+        // HUD & Gyroscope telemetry
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.beginPath();
+        ctx.roundRect(12, 12, 470, 52, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.92)";
+        ctx.font = "13px system-ui, sans-serif";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
+        const tiltDeg = ((this.gondola.tiltAngle * 180) / Math.PI).toFixed(1);
+        const rpm = Math.round(this.gondola.rotorSpeed * 60);
         ctx.fillText(
-            "A/D or Left/Right: Move  |  W/S or Up/Down: Rotor Speed  |  P/Esc: Pause",
-            16,
-            16
+            `Stability: ${this.gondola.stability}%   |   Rotor: ${rpm} RPM   |   Tilt: ${tiltDeg}°`,
+            22,
+            20
+        );
+        ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
+        ctx.font = "12px system-ui, sans-serif";
+        ctx.fillText(
+            "A/D: Move  |  W/S: Rotor  |  Q/E: Outer Gimbal  |  Z/C: Inner Gimbal  |  P/Esc: Pause",
+            22,
+            40
         );
     }
 }
