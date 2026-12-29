@@ -1,17 +1,34 @@
 import { BaseState } from "./BaseState.js";
+import { ParallaxBackground } from "../environment/ParallaxBackground.js";
+import { TramwayEnvironment } from "../environment/TramwayEnvironment.js";
 
 /**
- * Active gameplay state (placeholder gyroscope animation for Phase 01).
+ * Active gameplay state with the mountain tramway parallax environment.
  */
 export class PlayState extends BaseState {
     enter(params = {}) {
         if (!params.resume) {
+            this.cameraX = 0;
             this.angle = 0;
+            this.background = new ParallaxBackground();
+            this.tramway = new TramwayEnvironment();
         }
     }
 
     update(dt) {
         this.angle += dt * 1.5;
+
+        // Gentle automatic tramway scroll + optional A/D or Arrow key pan
+        let panSpeed = 65;
+        if (this.game.input.isKeyDown("ArrowRight") || this.game.input.isKeyDown("KeyD")) {
+            panSpeed = 240;
+        } else if (this.game.input.isKeyDown("ArrowLeft") || this.game.input.isKeyDown("KeyA")) {
+            panSpeed = -180;
+        }
+        this.cameraX += panSpeed * dt;
+
+        this.background.update(dt);
+        this.tramway.update(dt);
 
         if (
             this.game.input.wasKeyPressed("Escape") ||
@@ -23,42 +40,15 @@ export class PlayState extends BaseState {
 
     render(ctx) {
         const { width, height } = this.game;
-        const cx = width / 2;
-        const cy = height / 2;
-        const radius = Math.min(width, height) * 0.18;
 
-        ctx.fillStyle = "#0f172a";
-        ctx.fillRect(0, 0, width, height);
+        this.background.render(ctx, width, height, this.cameraX);
+        this.tramway.render(ctx, width, height, this.cameraX);
 
-        // Simple rotating gyroscope rings to verify the animation loop
-        ctx.save();
-        ctx.translate(cx, cy);
-
-        ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, radius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.rotate(this.angle);
-        ctx.strokeStyle = "#f472b6";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, radius * 0.85, radius * 0.35, 0, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.rotate(Math.PI / 2);
-        ctx.strokeStyle = "#34d399";
-        ctx.beginPath();
-        ctx.ellipse(0, 0, radius * 0.85, radius * 0.35, 0, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.restore();
-
-        ctx.fillStyle = "#94a3b8";
+        // HUD hint
+        ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
         ctx.font = "14px system-ui, sans-serif";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
-        ctx.fillText("State: PLAY  |  Press P or Esc to Pause", 16, 16);
+        ctx.fillText("State: PLAY  |  A/D or Arrows: Pan  |  P/Esc: Pause", 16, 16);
     }
 }
