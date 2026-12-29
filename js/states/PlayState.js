@@ -42,6 +42,7 @@ export class PlayState extends BaseState {
             this.hud = new HUD();
             this.actionCount = 0;
             this.gravityIndex = 0;
+            this.crosswindForce = 0;
         }
     }
 
@@ -61,8 +62,23 @@ export class PlayState extends BaseState {
         this.survivalTime += dt;
         const { width, height } = this.game;
 
+        // Level 2: Dynamic crosswind causing cable sway & platform disturbance
+        let swayOffset = 0;
+        if (this.level.id === 2) {
+            this.crosswindForce =
+                Math.sin(this.time * 1.4) * 0.8 +
+                Math.sin(this.time * 3.7 + 1.1) * 0.45;
+            swayOffset = this.crosswindForce * 14;
+            this.gondola.tiltVel += this.crosswindForce * 0.35 * dt;
+            for (const p of this.platforms) {
+                p.angularVelocity += this.crosswindForce * 0.45 * dt;
+            }
+        } else {
+            this.crosswindForce = 0;
+        }
+
         const gondolaScreenX = this.gondola.worldX - this.cameraX;
-        const cableY = this.tramway.getCableY(gondolaScreenX, height, this.cameraX);
+        const cableY = this.tramway.getCableY(gondolaScreenX, height, this.cameraX, swayOffset);
 
         this.gondola.update(dt, this.game.input, cableY);
 
@@ -166,7 +182,8 @@ export class PlayState extends BaseState {
             minWorldX: this.collisionSystem.minWorldX,
             maxWorldX: this.collisionSystem.maxWorldX,
             levelId: this.level.id,
-            gravityIndex: this.gravityIndex
+            gravityIndex: this.gravityIndex,
+            crosswindForce: this.crosswindForce
         });
 
         if (this.level.id === 1 && this.levelStatus === "playing") {

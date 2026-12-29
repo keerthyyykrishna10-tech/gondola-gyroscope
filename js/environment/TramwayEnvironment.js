@@ -39,14 +39,14 @@ export class TramwayEnvironment {
     /**
      * Returns the cable Y position at a given screen X for a given tower span.
      */
-    getCableY(screenX, height, cameraX) {
+    getCableY(screenX, height, cameraX, swayOffset = 0) {
         const worldX = screenX + cameraX;
         const spanIndex = Math.floor(worldX / this.towerSpacing);
         const t = (worldX - spanIndex * this.towerSpacing) / this.towerSpacing;
 
         const y1 = this._towerTopY(spanIndex, height);
         const y2 = this._towerTopY(spanIndex + 1, height);
-        const sag = 38 * 4 * t * (1 - t); // Parabolic catenary sag
+        const sag = (38 + swayOffset) * 4 * t * (1 - t); // Parabolic catenary sag + crosswind sway
         return y1 + (y2 - y1) * t + sag;
     }
 
