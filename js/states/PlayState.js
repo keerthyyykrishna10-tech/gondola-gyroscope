@@ -39,7 +39,29 @@ export class PlayState extends BaseState {
                     p._joltTimer = 1.5 + idx * 0.9;
                     return p;
                 });
-            } else {
+            } else if (this.level.id === 4) {
+                // Level 4: Storm Corridor — 4 platforms with heavy jolts & malfunctions
+                this.platforms = [420, 860, 1300, 1740].map((wx) => {
+                    const p = new PlatformObject(wx, 145);
+                    p._joltTimer = 1.2 + Math.random() * 1.5;
+                    return p;
+                });
+            } else if (this.level.id === 4) {
+            // Level 4: Storm Corridor — powerful crosswinds, rapid cable sway & malfunctions
+            this.crosswindForce =
+                Math.sin(this.time * 2.4) * 1.5 +
+                Math.cos(this.time * 5.2) * 0.9;
+            swayOffset = this.crosswindForce * 22;
+            this.gondola.tiltVel += this.crosswindForce * 0.55 * dt;
+            for (const p of this.platforms) {
+                p.angularVelocity += this.crosswindForce * 0.75 * dt;
+            }
+            this._malfunctionCooldown -= dt;
+            if (this._malfunctionCooldown <= 0) {
+                this.gondola.triggerMalfunction(2.5);
+                this._malfunctionCooldown = 8.0 + Math.random() * 3.0;
+            }
+        } else {
                 this.platforms = [
                     new PlatformObject(230, 145),
                     new PlatformObject(690, 145),
@@ -53,6 +75,7 @@ export class PlayState extends BaseState {
             this.actionCount = 0;
             this.gravityIndex = 0;
             this.crosswindForce = 0;
+            this._malfunctionCooldown = 7.0;
         }
     }
 
@@ -82,6 +105,21 @@ export class PlayState extends BaseState {
             this.gondola.tiltVel += this.crosswindForce * 0.45 * dt;
             for (const p of this.platforms) {
                 p.angularVelocity += this.crosswindForce * 0.6 * dt;
+            }
+        } else if (this.level.id === 4) {
+            // Level 4: Storm Corridor — powerful crosswinds, rapid cable sway & malfunctions
+            this.crosswindForce =
+                Math.sin(this.time * 2.4) * 1.5 +
+                Math.cos(this.time * 5.2) * 0.9;
+            swayOffset = this.crosswindForce * 22;
+            this.gondola.tiltVel += this.crosswindForce * 0.55 * dt;
+            for (const p of this.platforms) {
+                p.angularVelocity += this.crosswindForce * 0.75 * dt;
+            }
+            this._malfunctionCooldown -= dt;
+            if (this._malfunctionCooldown <= 0) {
+                this.gondola.triggerMalfunction(2.5);
+                this._malfunctionCooldown = 8.0 + Math.random() * 3.0;
             }
         } else {
             this.crosswindForce = 0;
@@ -121,6 +159,21 @@ export class PlayState extends BaseState {
             this.dangerTimer += dt;
             if (this.dangerTimer >= 1.5) {
                 this.levelStatus = "lost";
+            }
+        } else if (this.level.id === 4) {
+            // Level 4: Storm Corridor — powerful crosswinds, rapid cable sway & malfunctions
+            this.crosswindForce =
+                Math.sin(this.time * 2.4) * 1.5 +
+                Math.cos(this.time * 5.2) * 0.9;
+            swayOffset = this.crosswindForce * 22;
+            this.gondola.tiltVel += this.crosswindForce * 0.55 * dt;
+            for (const p of this.platforms) {
+                p.angularVelocity += this.crosswindForce * 0.75 * dt;
+            }
+            this._malfunctionCooldown -= dt;
+            if (this._malfunctionCooldown <= 0) {
+                this.gondola.triggerMalfunction(2.5);
+                this._malfunctionCooldown = 8.0 + Math.random() * 3.0;
             }
         } else {
             this.dangerTimer = Math.max(0, this.dangerTimer - dt * 0.5);

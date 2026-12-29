@@ -100,6 +100,12 @@ export class HUD {
         ctx.font = "12px system-ui, sans-serif";
         ctx.fillText(`Tilt: ${tiltDeg}° (Max Plat: ${platDeg}°)  |  Actions: ${actionCount}`, 26, 98);
 
+        if (gondola.malfunctionTimer > 0) {
+            ctx.fillStyle = "#ef4444";
+            ctx.font = "bold 12px system-ui, sans-serif";
+            ctx.fillText(`⚠ GYRO MALFUNCTION (${gondola.malfunctionTimer.toFixed(1)}s)`, 26, 136);
+        }
+
         // Top-right Level Progress
         const progress = Math.max(0, Math.min(1, (gondola.worldX - minWorldX) / (maxWorldX - minWorldX)));
         const progW = 200;
