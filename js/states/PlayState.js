@@ -34,7 +34,9 @@ export class PlayState extends BaseState {
                 this.platforms = [380, 820, 1260].map((wx, idx) => {
                     const p = new PlatformObject(wx, 145);
                     p.hasIndependentGyro = true;
+                    p.nodeIndex = idx;
                     p.locked = idx > 0;
+                    p._joltTimer = 1.5 + idx * 0.9;
                     return p;
                 });
             } else {
@@ -97,6 +99,18 @@ export class PlayState extends BaseState {
             if (this.level.id === 3 && platform.stabilized && i + 1 < this.platforms.length) {
                 this.platforms[i + 1].locked = false;
             }
+        }
+
+        // Level 3: Independent node gyroscope boost with keys 1, 2, 3
+        if (this.level.id === 3) {
+            ["Digit1", "Digit2", "Digit3"].forEach((code, idx) => {
+                const node = this.platforms[idx];
+                if (node && !node.locked && this.game.input.wasKeyPressed(code)) {
+                    node.angularVelocity *= 0.3;
+                    node.tiltAngle *= 0.6;
+                    this.actionCount += 1;
+                }
+            });
         }
 
         this.collisionSystem.update(this.gondola, this.platforms);

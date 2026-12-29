@@ -21,6 +21,8 @@ export class PlatformObject {
         this._stableHoldTime = 0;
         this.locked = false;
         this.hasIndependentGyro = false;
+        this.nodeIndex = 0;
+        this.stability = 100;
     }
 
     /**
@@ -78,6 +80,7 @@ export class PlatformObject {
         this.angularVelocity += netTorque * dt;
         this.tiltAngle += this.angularVelocity * dt;
         this.tiltAngle = Math.max(-this.maxTilt, Math.min(this.maxTilt, this.tiltAngle));
+        this.stability = Math.max(0, Math.min(100, Math.round((1 - Math.abs(this.tiltAngle) / this.maxTilt) * 100)));
     }
 
     render(ctx, screenX, cableY, time = 0) {
@@ -108,8 +111,12 @@ export class PlatformObject {
 
         // Platform deck
         ctx.fillStyle = "#1e293b";
-        ctx.strokeStyle = this._joltFlash > 0 ? "#f59e0b" : "#38bdf8";
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = this.stabilized
+            ? "#34d399"
+            : this._joltFlash > 0
+                ? "#f59e0b"
+                : "#38bdf8";
+        ctx.lineWidth = this.stabilized ? 3 : 2.5;
         ctx.beginPath();
         ctx.roundRect(-this.width / 2, localPy, this.width, this.height, 6);
         ctx.fill();
@@ -148,11 +155,18 @@ export class PlatformObject {
         ctx.font = "bold 11px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.fillStyle = this.stabilized ? "#34d399" : this.locked ? "#94a3b8" : "#fbbf24";
-        ctx.fillText(
-            this.stabilized ? "✓ STABILIZED" : this.locked ? "🔒 LOCKED" : "● STABILIZE",
-            0,
-            localPy - 20
-        );
+        const label = this.hasIndependentGyro
+            ? this.stabilized
+                ? `✓ NODE ${this.nodeIndex + 1} COMPLETED`
+                : this.locked
+                    ? `🔒 NODE ${this.nodeIndex + 1} LOCKED`
+                    : `● NODE ${this.nodeIndex + 1}: ${this.stability}%`
+            : this.stabilized
+                ? "✓ STABILIZED"
+                : this.locked
+                    ? "🔒 LOCKED"
+                    : "● STABILIZE";
+        ctx.fillText(label, 0, localPy - 20);
 
         ctx.restore();
     }
