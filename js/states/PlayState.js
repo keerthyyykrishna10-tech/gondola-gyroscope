@@ -5,6 +5,7 @@ import { GyroscopeGondola } from "../entities/GyroscopeGondola.js";
 import { PlatformObject } from "../entities/PlatformObject.js";
 import { CollisionSystem } from "../core/CollisionSystem.js";
 import { HUD } from "../ui/HUD.js";
+import { AudioManager } from "../audio/AudioManager.js";
 
 /**
  * Active gameplay state with the mountain tramway environment,
@@ -101,6 +102,10 @@ export class PlayState extends BaseState {
             }
             this.collisionSystem = new CollisionSystem(60, this.level.maxWorldX);
             this.hud = new HUD();
+            if (!this.game.audio) {
+                this.game.audio = new AudioManager(this.game);
+            }
+            this.game.audio.startAmbient();
             this.actionCount = 0;
             this.gravityIndex = 0;
             this.crosswindForce = 0;
@@ -211,9 +216,14 @@ export class PlayState extends BaseState {
 
         this.collisionSystem.update(this.gondola, this.platforms);
 
+        if (this.gondola.outerActive || this.gondola.innerActive) {
+            this.game.audio?.playGyro(this.gondola.rotorSpeed / 6);
+        }
+
         // Check lose condition: prolonged critical tilt or stability collapse
         const hasCriticalTilt = this.platforms.some((p) => Math.abs(p.tiltAngle) >= p.maxTilt * 0.92);
         if (hasCriticalTilt || this.gondola.stability <= 15) {
+            this.game.audio?.playWarning();
             this.dangerTimer += dt;
             if (this.dangerTimer >= 1.5) {
                 this.levelStatus = "lost";
@@ -286,6 +296,7 @@ export class PlayState extends BaseState {
 
     _markLevelWon() {
         this.levelStatus = "won";
+        this.game.audio?.playStabilized();
         const prog = this.game.progression || { unlockedLevel: 1, completed: [] };
         if (!prog.completed.includes(this.level.id)) {
             prog.completed.push(this.level.id);
